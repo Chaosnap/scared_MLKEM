@@ -16,19 +16,15 @@ lint:
     - pip install pydocstyle flake8 pep8-naming flake8-docstrings
     - flake8 --config=.flake8 scared tests setup.py
 
-# # -------------------- TEST JOBS --------------------
+# -------------------- TEST JOBS --------------------
 
 .test:python:
   stage: test
   script:
     - eval "$(conda shell.bash hook)"
     - conda activate py$PYTHON_VERSION
-    # - if [[ -n "$NUMPY_VERSION" ]]; then conda install numpy=$NUMPY_VERSION; fi
     - pip install .[test]
     - pytest --color=yes -vv --cov=scared tests
-  variables:
-    PYTHON_VERSION: "310"
-    NUMPY_VERSION: ""
 
 .test:python-with-scalib:
   stage: test
@@ -37,37 +33,20 @@ lint:
     - conda activate py$PYTHON_VERSION
     - pip install .[test-scalib]
     - pytest --color=yes -vv --cov=scared --force-scalib tests
-  variables:
-    PYTHON_VERSION: "310"
 
-
-test:python313-intel:
+test:python:
   extends: .test:python-with-scalib
-  variables:
-    PYTHON_VERSION: "313"
-    # NUMPY_VERSION: "1.26.4"
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["311", "312", "313"]
 
-test:python313:
-  extends: .test:python-with-scalib
-  variables:
-    PYTHON_VERSION: "313"
-
-test:python313-arm:
+# scalib is only supported on x86_64, so the arm job runs without it
+test:python-arm:
   extends: .test:python
   tags:
     - arm
   variables:
     PYTHON_VERSION: "313"
-
-test:python312:
-  extends: .test:python-with-scalib
-  variables:
-    PYTHON_VERSION: "312"
-
-test:python311:
-  extends: .test:python-with-scalib
-  variables:
-    PYTHON_VERSION: "311"
 
 
 # -------------------- BUILD JOBS --------------------
